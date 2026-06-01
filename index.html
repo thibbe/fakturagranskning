@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fakturagranskning</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  :root{--bg:#0d1117;--s:#161b22;--s2:#1c2128;--bd:#30363d;--bd2:#444c56;--ac:#388bfd;--adim:#1a3a6e;--ok:#3fb950;--warn:#d29922;--err:#f85149;--t:#e6edf3;--td:#8b949e;--tf:#484f58;--r:8px}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--t);font-size:14px;line-height:1.5}
+  .shell{display:flex;flex-direction:column;height:100vh}
+  .bar{display:flex;align-items:center;gap:12px;padding:0 20px;height:54px;background:var(--s);border-bottom:1px solid var(--bd);flex-shrink:0}
+  .logo{width:30px;height:30px;border-radius:var(--r);background:var(--adim);color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+  .bar h1{font-size:15px;font-weight:600}
+  .bar p{font-size:12px;color:var(--td)}
+  #badge{margin-left:auto;display:none;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500}
+  .bok{background:#122a1a;color:var(--ok)}.bwarn{background:#2e2000;color:var(--warn)}.berr{background:#2e0e0e;color:var(--err)}
+  .body{display:grid;grid-template-columns:265px 1fr;flex:1;overflow:hidden}
+  .left{border-right:1px solid var(--bd);padding:14px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+  .right{padding:14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .lbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tf);margin-bottom:5px}
+  .card{border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
+  .hint{font-size:11px;color:var(--tf);line-height:1.5}
+  .hint i{vertical-align:-2px;font-size:12px}
+  .hint a{color:var(--ac)}
+
+  /* API key */
+  .key-wrap{position:relative}
+  .key-in{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);color:var(--t);padding:8px 34px 8px 10px;font-size:12px;font-family:inherit;transition:border-color .15s}
+  .key-in:focus{outline:none;border-color:var(--ac)}
+  .key-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--td);cursor:pointer;display:flex;font-size:14px;padding:2px}
+  .key-eye:hover{color:var(--t)}
+
+  /* Avtal */
+  .avpill{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--bd);background:var(--s2)}
+  .avpill i{font-size:18px;color:var(--td);flex-shrink:0}
+  .avpill .avc{font-size:13px;font-weight:500}
+  .avpill .avs{font-size:11px;color:var(--td)}
+  .avpill.ok{border-color:var(--ok);background:#0a1f10}
+  .avpill.ok i{color:var(--ok)}
+  .avlist{margin-top:6px;max-height:90px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+  .avitem{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:5px}
+  .avitem span{font-size:11px;color:var(--td);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* Invoice */
+  .invprev{background:var(--s2);min-height:140px;display:flex;align-items:center;justify-content:center}
+  .invprev img{max-width:100%;max-height:158px;object-fit:contain;display:block}
+  .invempty{text-align:center;padding:22px}
+  .invempty i{font-size:28px;color:var(--tf);display:block;margin-bottom:7px}
+  .invempty p{font-size:12px;color:var(--td);margin-bottom:2px}
+  .invempty small{font-size:11px;color:var(--tf)}
+  .invname{font-size:11px;color:var(--td);padding:5px 10px;border-top:1px solid var(--bd);background:var(--s);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cardfoot{display:flex;gap:6px;padding:8px;border-top:1px solid var(--bd);flex-wrap:wrap}
+
+  .extra{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);color:var(--t);padding:8px 10px;font-size:12px;font-family:inherit;resize:vertical;min-height:48px;line-height:1.5;transition:border-color .15s}
+  .extra:focus{outline:none;border-color:var(--ac)}
+
+  .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:var(--r);font-size:12px;font-family:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--s2);color:var(--t);transition:background .12s;white-space:nowrap}
+  .btn:hover{background:var(--s);border-color:var(--bd2)}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .btnp{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+  .btnp:hover{background:#2176f5;border-color:#2176f5}
+  .btnfull{width:100%;justify-content:center;padding:10px;font-size:13px}
+
+  .resbox{flex:1;border:1px solid var(--bd);border-radius:var(--r);padding:14px;background:var(--s);overflow-y:auto}
+  .remp{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;color:var(--tf)}
+  .remp i{font-size:38px}
+  .remp p{font-size:13px}
+  .rh{font-weight:600;font-size:14px;color:var(--t);margin:14px 0 4px}
+  .rh:first-child{margin-top:0}
+  .rl{font-size:13px;color:var(--td);line-height:1.65;margin:2px 0}
+  .rl.ind{padding-left:14px}
+  .rgap{height:4px}
+  .foot{display:flex;align-items:center;justify-content:space-between}
+  .stxt{font-size:11px;color:var(--tf);display:flex;align-items:center;gap:5px}
+  .ts{font-size:10px;color:var(--tf)}
+  .sp{display:inline-block;width:10px;height:10px;border:1.5px solid var(--bd2);border-top-color:var(--ac);border-radius:50%;animation:sp .7s linear infinite}
+  .spl{width:20px;height:20px;border-width:2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}::-webkit-scrollbar-track{background:transparent}
+  @media(max-width:680px){.body{grid-template-columns:1fr}.left{border-right:none;border-bottom:1px solid var(--bd);max-height:52vh}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <div class="logo"><i class="ti ti-file-invoice" aria-hidden="true"></i></div>
+    <div><h1>Fakturagranskning</h1><p id="sub">Drivs av Google Gemini · Avtal läses från servern</p></div>
+    <div id="badge" class="badge"></div>
+  </header>
+  <div class="body">
+    <div class="left">
+
+      <!-- API-nyckel -->
+      <div>
+        <p class="lbl">Gemini API-nyckel <span style="color:var(--ok);font-size:9px;background:#122a1a;padding:1px 7px;border-radius:20px;font-weight:600">GRATIS</span></p>
+        <div class="key-wrap">
+          <input id="apikey" type="password" class="key-in" placeholder="AIzaSy…" autocomplete="off">
+          <button class="key-eye" id="eyebtn" aria-label="Visa/dölj"><i class="ti ti-eye" id="eyeic" aria-hidden="true"></i></button>
+        </div>
+        <p class="hint" style="margin-top:4px"><i class="ti ti-shield-lock" aria-hidden="true"></i> Sparas i webbläsaren. Hämta gratis på <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p>
+      </div>
+
+      <!-- Avtal från servern -->
+      <div>
+        <p class="lbl">Avtal på servern</p>
+        <div class="avpill" id="avpill">
+          <i class="ti ti-refresh" id="avic" aria-hidden="true"></i>
+          <div><div class="avc" id="avc">Hämtar avtal…</div><div class="avs" id="avs">Kontrollerar</div></div>
+        </div>
+        <div class="avlist" id="avlist"></div>
+      </div>
+
+      <!-- Faktura -->
+      <div>
+        <p class="lbl">Faktura</p>
+        <div class="card">
+          <div class="invprev" id="invprev">
+            <div class="invempty">
+              <i class="ti ti-screenshot" aria-hidden="true"></i>
+              <p>Ingen faktura ännu</p>
+              <small>Ta skärmbild eller ladda fil</small>
+            </div>
+          </div>
+          <div id="invname" style="display:none" class="invname"></div>
+          <div class="cardfoot">
+            <button class="btn btnp" id="bcap"><i class="ti ti-screenshot" aria-hidden="true"></i> Ta skärmbild</button>
+            <button class="btn" id="bfil"><i class="ti ti-upload" aria-hidden="true"></i> Fil</button>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:5px"><i class="ti ti-info-circle" aria-hidden="true"></i> Öppna fakturan i ett annat fönster, klicka "Ta skärmbild" och välj det fönstret.</p>
+        <input id="filin" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" style="display:none">
+      </div>
+
+      <div style="flex:1"></div>
+
+      <div>
+        <p class="lbl">Instruktioner (valfritt)</p>
+        <textarea id="extra" class="extra" placeholder="T.ex. Kontrollera att timpriset stämmer med ramavtalet…"></textarea>
+      </div>
+
+      <button class="btn btnp btnfull" id="bgranska"><i class="ti ti-search" aria-hidden="true"></i> Granska faktura</button>
+    </div>
+
+    <div class="right">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <p class="lbl" style="margin:0">Granskningsresultat</p>
+        <button class="btn" id="bsave" style="display:none;font-size:11px;padding:4px 10px"><i class="ti ti-download" aria-hidden="true"></i> Spara</button>
+      </div>
+      <div class="resbox" id="resbox"><div class="remp"><i class="ti ti-file-search" aria-hidden="true"></i><p>Resultatet visas här</p></div></div>
+      <div class="foot"><span class="stxt" id="stxt">Redo</span><span class="ts" id="ts"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Detect GitHub Pages base path
+const BASE = (() => {
+  const p = location.pathname.replace(/\/[^/]*$/, '');
+  return p === '' ? '' : p;
+})();
+
+let invoice = null, contracts = [], resultText = '';
+const MAX_W = 1600;
+const PROMPT = `Du är expert på fakturagranskning och avtalsanalys. Granska fakturan mot avtalsdokumenten och svara på svenska.
+
+## 📋 Sammanfattning
+Övergripande bedömning. Ange: OK, VARNING eller FEL HITTADES.
+
+## ✅ Vad stämmer
+Vad stämmer med avtalen.
+
+## ⚠️ Avvikelser och varningar
+Fel eller avvikelser. "Inga avvikelser" om allt ser bra ut.
+
+## 💰 Prisanalys
+Fakturerade belopp vs avtalade priser.
+
+## 📅 Period och villkor
+Faktureringsperiod, betalningsvillkor, förfallodatum.
+
+## 🔍 Rekommendationer
+Konkreta åtgärder, eller bekräfta att fakturan kan godkännas.`;
+
+// API key persistence
+const keyIn = document.getElementById('apikey');
+keyIn.value = localStorage.getItem('fg_key') || '';
+keyIn.addEventListener('input', () => localStorage.setItem('fg_key', keyIn.value.trim()));
+document.getElementById('eyebtn').addEventListener('click', () => {
+  const show = keyIn.type === 'password';
+  keyIn.type = show ? 'text' : 'password';
+  document.getElementById('eyeic').className = show ? 'ti ti-eye-off' : 'ti ti-eye';
+});
+
+function setStatus(m, c){ const e=document.getElementById('stxt'); e.textContent=m; e.style.color=c||'var(--tf)'; }
+
+function toB64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(file); }); }
+function mime(f){ if(f.type)return f.type; const e=f.name.split('.').pop().toLowerCase(); return{pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'}[e]||'image/png'; }
+function compress(file,q=0.82){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file); const img=new Image(); img.onload=()=>{ let w=img.width,h=img.height; if(w>MAX_W){h=Math.round(h*MAX_W/w);w=MAX_W;} const c=document.createElement('canvas'); c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',q).split(',')[1]); }; img.onerror=rej; img.src=u; }); }
+
+// Load contracts manifest
+async function loadAvtal(){
+  try{
+    const r = await fetch(`${BASE}/contracts/manifest.json?t=${Date.now()}`);
+    if(!r.ok) throw new Error('manifest.json saknas');
+    const files = await r.json();
+    contracts = files;
+    const pill=document.getElementById('avpill'), ic=document.getElementById('avic');
+    const vc=document.getElementById('avc'), vs=document.getElementById('avs');
+    const list=document.getElementById('avlist');
+    if(files.length){
+      pill.classList.add('ok'); ic.className='ti ti-circle-check';
+      vc.textContent=files.length+' avtal redo';
+      vs.textContent='Läses in automatiskt vid granskning';
+      list.innerHTML=files.map(f=>`<div class="avitem"><i class="ti ti-file" style="font-size:11px;color:var(--tf)"></i><span>${f}</span></div>`).join('');
+    } else {
+      ic.className='ti ti-alert-triangle'; ic.style.color='var(--warn)';
+      vc.textContent='Inga avtal hittades';
+      vs.textContent='Lägg PDF-filer i contracts/-mappen på GitHub';
+    }
+  } catch(e){
+    document.getElementById('avic').className='ti ti-alert-triangle';
+    document.getElementById('avic').style.color='var(--warn)';
+    document.getElementById('avc').textContent='Avtal ej nåbara';
+    document.getElementById('avs').textContent=String(e.message).slice(0,60);
+  }
+}
+loadAvtal();
+
+// Screen capture
+document.getElementById('bcap').addEventListener('click', async ()=>{
+  if(!navigator.mediaDevices?.getDisplayMedia){ setStatus('Skärmbild stöds ej i denna webbläsare','var(--err)'); return; }
+  const btn=document.getElementById('bcap');
+  btn.disabled=true; btn.innerHTML='<span class="sp"></span> Väljer…';
+  try{
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1},audio:false});
+    const track=stream.getVideoTracks()[0];
+    const video=document.createElement('video');
+    video.srcObject=stream; video.muted=true;
+    await new Promise(r=>{video.onloadedmetadata=r;});
+    await video.play();
+    await new Promise(r=>setTimeout(r,200));
+    const s=track.getSettings();
+    const canvas=document.createElement('canvas');
+    canvas.width=s.width||1920; canvas.height=s.height||1080;
+    canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+    track.stop(); video.pause();
+    canvas.toBlob(blob=>{ setInvoice(new File([blob],'skärmbild.png',{type:'image/png'})); setStatus('Skärmbild tagen','var(--ok)'); },'image/png',.93);
+  } catch(e){
+    if(e.name!=='NotAllowedError'&&e.name!=='AbortError') setStatus('Fel: '+e.message,'var(--err)');
+    else setStatus('Avbröts');
+  } finally{ btn.disabled=false; btn.innerHTML='<i class="ti ti-screenshot"></i> Ta skärmbild'; }
+});
+
+document.getElementById('bfil').addEventListener('click',()=>document.getElementById('filin').click());
+document.getElementById('filin').addEventListener('change',e=>{if(e.target.files[0])setInvoice(e.target.files[0]);});
+
+function setInvoice(file){
+  invoice=file;
+  document.getElementById('invname').textContent=file.name;
+  document.getElementById('invname').style.display='block';
+  const p=document.getElementById('invprev');
+  if(file.type.startsWith('image/')||/\.(png|jpg|jpeg|webp)$/i.test(file.name))
+    p.innerHTML=`<img src="${URL.createObjectURL(file)}" alt="Förhandsgranskning">`;
+  else p.innerHTML=`<div class="invempty"><i class="ti ti-file-text"></i><p>${file.name}</p></div>`;
+}
+
+// Build Gemini parts
+async function buildParts(){
+  const parts=[];
+  if(contracts.length){
+    parts.push({text:'## Avtalsdokument:\n'});
+    for(const fn of contracts){
+      try{
+        const resp=await fetch(`${BASE}/contracts/${encodeURIComponent(fn)}?t=${Date.now()}`);
+        if(!resp.ok) continue;
+        const buf=await resp.arrayBuffer();
+        const b64=btoa(String.fromCharCode(...new Uint8Array(buf)));
+        const mt=fn.endsWith('.pdf')?'application/pdf':fn.match(/\.(png|jpg|jpeg|webp)$/i)?'image/jpeg':'text/plain';
+        parts.push({text:`\n[Avtal: ${fn}]`});
+        if(mt==='text/plain') parts.push({text:'\n'+new TextDecoder().decode(buf)+'\n'});
+        else parts.push({inline_data:{mime_type:mt,data:b64}});
+      }catch{}
+    }
+  }
+  parts.push({text:'\n## Faktura att granska:\n'});
+  const im=mime(invoice);
+  parts.push({inline_data:{mime_type:'image/jpeg',data:im.startsWith('image/')?await compress(invoice):await toB64(invoice)}});
+  const ex=document.getElementById('extra').value.trim();
+  if(ex) parts.push({text:`\n## Instruktioner:\n${ex}`});
+  parts.push({text:'\n'+PROMPT});
+  return parts;
+}
+
+// Analyze
+document.getElementById('bgranska').addEventListener('click', async ()=>{
+  const key=keyIn.value.trim();
+  if(!key){ setStatus('Ange din Gemini API-nyckel','var(--warn)'); return; }
+  if(!invoice){ setStatus('Ta en skärmbild eller ladda en faktura','var(--warn)'); return; }
+  const btn=document.getElementById('bgranska');
+  btn.disabled=true; btn.innerHTML='<span class="sp"></span> Analyserar…';
+  setStatus('Analyserar…');
+  document.getElementById('resbox').innerHTML='<div class="remp"><span class="sp spl"></span></div>';
+  document.getElementById('bsave').style.display='none';
+  document.getElementById('badge').style.display='none';
+  try{
+    const parts=await buildParts();
+    const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts}]})
+    });
+    if(!resp.ok){const e=await resp.json();throw new Error(e.error?.message||`HTTP ${resp.status}`);}
+    const data=await resp.json();
+    resultText=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'(tomt)';
+    renderResult(resultText);
+    document.getElementById('ts').textContent='Analyserad '+new Date().toLocaleString('sv-SE');
+    document.getElementById('bsave').style.display='flex';
+    setStatus('Klar ✓','var(--ok)');
+    renderBadge(resultText);
+  } catch(e){
+    renderResult('❌ Fel: '+e.message);
+    setStatus('Fel','var(--err)');
+  } finally{ btn.disabled=false; btn.innerHTML='<i class="ti ti-search"></i> Granska igen'; }
+});
+
+function renderBadge(t){
+  const b=document.getElementById('badge'); b.style.display='flex';
+  if(t.includes('FEL HITTADES'))    {b.className='badge berr';b.innerHTML='<i class="ti ti-alert-circle" style="font-size:13px"></i> Fel hittades';}
+  else if(t.includes('VARNING'))    {b.className='badge bwarn';b.innerHTML='<i class="ti ti-alert-triangle" style="font-size:13px"></i> Varning';}
+  else                               {b.className='badge bok';b.innerHTML='<i class="ti ti-circle-check" style="font-size:13px"></i> Ser OK ut';}
+}
+
+function renderResult(text){
+  const box=document.getElementById('resbox'); box.innerHTML='';
+  text.split('\n').forEach(line=>{
+    if(line.startsWith('## '))     {const p=document.createElement('p');p.className='rh';p.textContent=line.replace('## ','');box.appendChild(p);}
+    else if(!line.trim())          {const d=document.createElement('div');d.className='rgap';box.appendChild(d);}
+    else                           {const p=document.createElement('p');p.className='rl'+(line.startsWith('- ')||line.startsWith('• ')?' ind':'');p.textContent=line;box.appendChild(p);}
+  });
+}
+
+document.getElementById('bsave').addEventListener('click',()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([resultText],{type:'text/plain'}));
+  a.download=`granskning_${new Date().toISOString().slice(0,10)}.txt`; a.click();
+});
+</script>
+</body>
+</html>
