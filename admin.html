@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hantera dokument – Fakturagranskning</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  :root{--bg:#0d1117;--s:#161b22;--s2:#1c2128;--bd:#30363d;--bd2:#444c56;--ac:#388bfd;--adim:#1a3a6e;--ok:#3fb950;--warn:#d29922;--err:#f85149;--t:#e6edf3;--td:#8b949e;--tf:#484f58;--r:8px;--ac2:#a371f7;--adim2:#3d2a6e}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--t);font-size:14px;line-height:1.5;min-height:100vh}
+  .bar{display:flex;align-items:center;gap:12px;padding:0 24px;height:54px;background:var(--s);border-bottom:1px solid var(--bd)}
+  .logo{width:30px;height:30px;border-radius:var(--r);background:var(--adim);color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:15px}
+  .bar h1{font-size:15px;font-weight:600}
+  .bar p{font-size:12px;color:var(--td)}
+  .bar a{margin-left:auto;font-size:12px;color:var(--ac);text-decoration:none;display:flex;align-items:center;gap:4px}
+  .bar a:hover{text-decoration:underline}
+  .page{max-width:720px;margin:32px auto;padding:0 20px 60px}
+  .lbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tf);margin-bottom:7px;display:flex;align-items:center;gap:6px}
+  .section{margin-bottom:28px}
+
+  .token-row{display:flex;gap:8px}
+  .tin{flex:1;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);color:var(--t);padding:8px 10px;font-size:13px;font-family:inherit;transition:border-color .15s}
+  .tin:focus{outline:none;border-color:var(--ac)}
+  .hint{font-size:11px;color:var(--tf);line-height:1.5;margin-top:5px}
+  .hint a{color:var(--ac)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--bd)}
+  .tab{padding:9px 16px;font-size:13px;font-weight:500;color:var(--td);cursor:pointer;border-bottom:2px solid transparent;display:flex;align-items:center;gap:6px;transition:color .12s}
+  .tab:hover{color:var(--t)}
+  .tab.active{color:var(--t);border-bottom-color:var(--ac)}
+  .tab.active.gd-tab{border-bottom-color:var(--ac2)}
+  .tab i{font-size:15px}
+  .tabpanel{display:none}
+  .tabpanel.active{display:block}
+
+  .drop{border:1.5px dashed var(--bd2);border-radius:var(--r);padding:28px 20px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s;position:relative}
+  .drop:hover,.drop.over{background:var(--s2);border-color:var(--ac)}
+  .drop.gd:hover,.drop.gd.over{border-color:var(--ac2)}
+  .drop i{font-size:30px;color:var(--td);display:block;margin-bottom:8px}
+  .drop p{font-size:14px;color:var(--td);margin-bottom:4px}
+  .drop small{font-size:11px;color:var(--tf)}
+  .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+  .flist{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .fitem{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r)}
+  .fitem .fname{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fitem .fsize{font-size:11px;color:var(--td);white-space:nowrap}
+  .fitem .fst{font-size:11px;white-space:nowrap}
+  .st-wait{color:var(--td)} .st-up{color:var(--ac)} .st-ok{color:var(--ok)} .st-err{color:var(--err)}
+  .fitem .fdel{background:none;border:none;cursor:pointer;color:var(--tf);font-size:16px;padding:2px;display:flex;line-height:1;margin-left:4px}
+  .fitem .fdel:hover{color:var(--err)}
+
+  .clist{display:flex;flex-direction:column;gap:5px}
+  .citem{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r)}
+  .citem i{font-size:15px;color:var(--td);flex-shrink:0}
+  .citem .cname{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .citem .csize{font-size:11px;color:var(--td)}
+  .cdel{background:none;border:none;cursor:pointer;color:var(--tf);font-size:14px;display:flex;padding:3px;border-radius:4px}
+  .cdel:hover{color:var(--err);background:var(--s)}
+  .cempty{padding:22px;text-align:center;color:var(--tf);font-size:13px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r)}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--r);font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--s2);color:var(--t);transition:background .12s;white-space:nowrap}
+  .btn:hover{background:var(--s);border-color:var(--bd2)}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .btnp{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+  .btnp:hover{background:#2176f5;border-color:#2176f5}
+  .btnp.gd{background:var(--ac2);border-color:var(--ac2)}
+  .btnp.gd:hover{background:#8a52f0;border-color:#8a52f0}
+  .btnfull{width:100%;justify-content:center;padding:10px}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:10px 20px;font-size:13px;display:none;align-items:center;gap:8px;box-shadow:0 4px 20px #0006;z-index:100}
+  .toast.show{display:flex}
+  .toast.ok{border-color:var(--ok);color:var(--ok)}
+  .toast.err{border-color:var(--err);color:var(--err)}
+
+  .sp{display:inline-block;width:10px;height:10px;border:1.5px solid var(--bd2);border-top-color:var(--ac);border-radius:50%;animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="logo"><i class="ti ti-settings" aria-hidden="true"></i></div>
+  <div><h1>Hantera dokument</h1><p>Avtal och gränsdragningslistor</p></div>
+  <a href="index.html"><i class="ti ti-arrow-left" aria-hidden="true"></i> Till appen</a>
+</header>
+
+<div class="page">
+
+  <!-- GitHub-token -->
+  <div class="section">
+    <p class="lbl">GitHub-token</p>
+    <div class="token-row">
+      <input type="password" id="token" class="tin" placeholder="ghp_…" autocomplete="off">
+      <button class="btn btnp" id="btn-load"><i class="ti ti-refresh" aria-hidden="true"></i> Hämta dokument</button>
+    </div>
+    <p class="hint">
+      Skapa en token med <code>repo</code>-behörighet på
+      <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens/new</a>.
+      Token sparas i din webbläsare.
+    </p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" id="tab-avtal" data-target="panel-avtal">
+      <i class="ti ti-file-certificate" aria-hidden="true"></i> Avtal
+    </div>
+    <div class="tab gd-tab" id="tab-gd" data-target="panel-gd">
+      <i class="ti ti-git-branch" aria-hidden="true"></i> Gränsdragningslista
+    </div>
+  </div>
+
+  <!-- Panel: Avtal -->
+  <div class="tabpanel active" id="panel-avtal">
+    <div class="section">
+      <p class="lbl">Lägg till avtal</p>
+      <div class="drop" id="drop-avtal">
+        <i class="ti ti-cloud-upload" aria-hidden="true"></i>
+        <p>Dra och släpp avtalsfiler här</p>
+        <small>PDF, TXT, MD, PNG, JPG – max 5 MB per fil</small>
+        <input type="file" id="file-avtal" multiple accept=".pdf,.txt,.md,.rtf,.png,.jpg,.jpeg">
+      </div>
+      <div class="flist" id="flist-avtal"></div>
+      <div id="upload-wrap-avtal" style="margin-top:10px;display:none">
+        <button class="btn btnp btnfull" id="btn-upload-avtal">
+          <i class="ti ti-upload" aria-hidden="true"></i> Ladda upp alla filer
+        </button>
+      </div>
+    </div>
+    <div class="section">
+      <p class="lbl">Avtal på servern</p>
+      <div id="clist-wrap-avtal">
+        <div class="cempty">Klicka "Hämta dokument" för att se listan</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel: Gränsdragningslista -->
+  <div class="tabpanel" id="panel-gd">
+    <div class="section">
+      <p class="lbl">Lägg till gränsdragningslista</p>
+      <div class="drop gd" id="drop-gd">
+        <i class="ti ti-cloud-upload" aria-hidden="true"></i>
+        <p>Dra och släpp gränsdragningsdokument här</p>
+        <small>PDF, TXT, MD, PNG, JPG – max 5 MB per fil</small>
+        <input type="file" id="file-gd" multiple accept=".pdf,.txt,.md,.rtf,.png,.jpg,.jpeg">
+      </div>
+      <div class="flist" id="flist-gd"></div>
+      <div id="upload-wrap-gd" style="margin-top:10px;display:none">
+        <button class="btn btnp gd btnfull" id="btn-upload-gd">
+          <i class="ti ti-upload" aria-hidden="true"></i> Ladda upp alla filer
+        </button>
+      </div>
+    </div>
+    <div class="section">
+      <p class="lbl">Gränsdragningslistor på servern</p>
+      <div id="clist-wrap-gd">
+        <div class="cempty">Klicka "Hämta dokument" för att se listan</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const OWNER = 'thibbe';
+const REPO  = 'fakturagranskning';
+
+// ── Config per document type ────────────────────────────────────────────
+const TYPES = {
+  avtal: { folder: 'contracts',      dropId: 'drop-avtal', fileInId: 'file-avtal', flistId: 'flist-avtal', uploadWrapId: 'upload-wrap-avtal', uploadBtnId: 'btn-upload-avtal', clistWrapId: 'clist-wrap-avtal', pending: [], current: [] },
+  gd:    { folder: 'gransdragning',  dropId: 'drop-gd',    fileInId: 'file-gd',    flistId: 'flist-gd',    uploadWrapId: 'upload-wrap-gd',    uploadBtnId: 'btn-upload-gd',    clistWrapId: 'clist-wrap-gd',    pending: [], current: [] },
+};
+
+const tokenIn = document.getElementById('token');
+tokenIn.value = localStorage.getItem('fg_gh_token') || '';
+tokenIn.addEventListener('input', () => localStorage.setItem('fg_gh_token', tokenIn.value.trim()));
+
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+function fmtSize(b) { return b > 1e6 ? (b/1e6).toFixed(1)+' MB' : b > 1e3 ? (b/1e3).toFixed(0)+' KB' : b+' B'; }
+
+// ── Tabs ─────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.target).classList.add('active');
+  });
+});
+
+// ── GitHub API ─────────────────────────────────────────────────────────
+async function ghApi(method, path, body) {
+  const token = tokenIn.value.trim();
+  if (!token) { toast('Ange din GitHub-token', 'err'); throw new Error('no token'); }
+  const r = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.message || `HTTP ${r.status}`);
+  return data;
+}
+
+async function getFileSha(path) {
+  try { const d = await ghApi('GET', `/repos/${OWNER}/${REPO}/contents/${path}`); return d.sha; }
+  catch { return null; }
+}
+
+async function updateManifest(folder, files) {
+  const path = `${folder}/manifest.json`;
+  const sha = await getFileSha(path);
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(files.sort(), null, 2) + '\n')));
+  await ghApi('PUT', `/repos/${OWNER}/${REPO}/contents/${path}`, {
+    message: `Uppdatera lista: ${folder}`, content, ...(sha ? { sha } : {}),
+  });
+}
+
+// ── Load documents for a type ───────────────────────────────────────────
+async function loadDocs(key) {
+  const cfg = TYPES[key];
+  try {
+    const items = await ghApi('GET', `/repos/${OWNER}/${REPO}/contents/${cfg.folder}`);
+    cfg.current = items
+      .filter(f => f.type === 'file' && /\.(pdf|txt|md|rtf|png|jpg|jpeg)$/i.test(f.name))
+      .sort((a,b) => a.name.localeCompare(b.name));
+    renderDocs(key);
+  } catch(e) {
+    toast(`Kunde inte hämta ${cfg.folder}: ` + e.message, 'err');
+  }
+}
+
+function renderDocs(key) {
+  const cfg = TYPES[key];
+  const wrap = document.getElementById(cfg.clistWrapId);
+  if (!cfg.current.length) {
+    wrap.innerHTML = '<div class="cempty"><i class="ti ti-folder-open" style="font-size:20px;display:block;margin-bottom:6px"></i>Inga dokument ännu – ladda upp filer ovan</div>';
+    return;
+  }
+  wrap.innerHTML = `<div class="clist">${cfg.current.map((f,i) => `
+    <div class="citem" id="ci-${key}-${i}">
+      <i class="ti ti-file-text" aria-hidden="true"></i>
+      <span class="cname">${f.name}</span>
+      <span class="csize">${fmtSize(f.size)}</span>
+      <button class="cdel" onclick="deleteDoc('${key}','${f.name}','${f.sha}',${i})" title="Ta bort ${f.name}">
+        <i class="ti ti-trash" aria-hidden="true"></i>
+      </button>
+    </div>`).join('')}</div>`;
+}
+
+async function deleteDoc(key, name, sha, idx) {
+  const cfg = TYPES[key];
+  if (!confirm(`Ta bort "${name}"?`)) return;
+  const row = document.getElementById(`ci-${key}-${idx}`);
+  if (row) row.style.opacity = '.4';
+  try {
+    await ghApi('DELETE', `/repos/${OWNER}/${REPO}/contents/${cfg.folder}/${encodeURIComponent(name)}`, {
+      message: `Ta bort: ${name}`, sha,
+    });
+    cfg.current = cfg.current.filter(f => f.name !== name);
+    await updateManifest(cfg.folder, cfg.current.map(f => f.name));
+    renderDocs(key);
+    toast(`"${name}" borttagen`);
+  } catch(e) {
+    if (row) row.style.opacity = '1';
+    toast('Kunde inte ta bort: ' + e.message, 'err');
+  }
+}
+
+document.getElementById('btn-load').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-load');
+  btn.disabled = true; btn.innerHTML = '<span class="sp"></span> Hämtar…';
+  await Promise.all([loadDocs('avtal'), loadDocs('gd')]);
+  btn.disabled = false; btn.innerHTML = '<i class="ti ti-refresh"></i> Hämta dokument';
+  toast(`${TYPES.avtal.current.length} avtal, ${TYPES.gd.current.length} gränsdragningsdokument hämtade`);
+});
+
+// ── Upload handling (shared logic per type) ─────────────────────────────
+function setupDropzone(key) {
+  const cfg = TYPES[key];
+  const drop = document.getElementById(cfg.dropId);
+  const fileIn = document.getElementById(cfg.fileInId);
+
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(key, e.dataTransfer.files); });
+  fileIn.addEventListener('change', e => addFiles(key, e.target.files));
+
+  document.getElementById(cfg.uploadBtnId).addEventListener('click', () => uploadPending(key));
+}
+
+function addFiles(key, fileList) {
+  const cfg = TYPES[key];
+  Array.from(fileList).forEach(f => {
+    if (f.size > 5e6) { toast(`"${f.name}" är för stor (max 5 MB)`, 'err'); return; }
+    if (!/\.(pdf|txt|md|rtf|png|jpg|jpeg)$/i.test(f.name)) { toast(`"${f.name}" – format stöds ej`, 'err'); return; }
+    if (!cfg.pending.find(p => p.file.name === f.name)) cfg.pending.push({ file: f, status: 'wait' });
+  });
+  renderPending(key);
+}
+
+function removePending(key, name) {
+  const cfg = TYPES[key];
+  cfg.pending = cfg.pending.filter(p => p.file.name !== name);
+  renderPending(key);
+}
+window.removePending = removePending;
+window.deleteDoc = deleteDoc;
+
+function renderPending(key) {
+  const cfg = TYPES[key];
+  const list = document.getElementById(cfg.flistId);
+  const wrap = document.getElementById(cfg.uploadWrapId);
+  if (!cfg.pending.length) { list.innerHTML = ''; wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  list.innerHTML = cfg.pending.map((p,i) => `
+    <div class="fitem" id="pi-${key}-${i}">
+      <i class="ti ti-file" style="font-size:15px;color:var(--td)"></i>
+      <span class="fname">${p.file.name}</span>
+      <span class="fsize">${fmtSize(p.file.size)}</span>
+      <span class="fst ${p.status==='ok'?'st-ok':p.status==='err'?'st-err':p.status==='up'?'st-up':'st-wait'}">
+        ${p.status==='ok'?'✓ Uppladdad':p.status==='err'?'✗ Fel':p.status==='up'?'Laddar…':'Väntar'}
+      </span>
+      ${p.status==='wait'?`<button class="fdel" onclick="removePending('${key}','${p.file.name}')"><i class="ti ti-x"></i></button>`:''}
+    </div>`).join('');
+}
+
+function toB64(file) {
+  return new Promise((res,rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadPending(key) {
+  const cfg = TYPES[key];
+  const token = tokenIn.value.trim();
+  if (!token) { toast('Ange din GitHub-token', 'err'); return; }
+  const btn = document.getElementById(cfg.uploadBtnId);
+  btn.disabled = true; btn.innerHTML = '<span class="sp"></span> Laddar upp…';
+
+  let ok = 0, fail = 0;
+  for (const p of cfg.pending) {
+    p.status = 'up'; renderPending(key);
+    try {
+      const content = await toB64(p.file);
+      const sha = await getFileSha(`${cfg.folder}/${p.file.name}`);
+      await ghApi('PUT', `/repos/${OWNER}/${REPO}/contents/${cfg.folder}/${encodeURIComponent(p.file.name)}`, {
+        message: `Lägg till dokument: ${p.file.name}`, content, ...(sha ? { sha } : {}),
+      });
+      p.status = 'ok'; ok++;
+    } catch(e) {
+      p.status = 'err'; fail++;
+    }
+    renderPending(key);
+  }
+
+  try {
+    const items = await ghApi('GET', `/repos/${OWNER}/${REPO}/contents/${cfg.folder}`);
+    const names = items.filter(f => f.type==='file' && /\.(pdf|txt|md|rtf|png|jpg|jpeg)$/i.test(f.name)).map(f => f.name).sort();
+    await updateManifest(cfg.folder, names);
+    cfg.current = items.filter(f => f.type==='file' && /\.(pdf|txt|md|rtf|png|jpg|jpeg)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));
+    renderDocs(key);
+  } catch(e) { console.error('manifest', e); }
+
+  cfg.pending = cfg.pending.filter(p => p.status !== 'ok');
+  setTimeout(() => renderPending(key), 1500);
+  btn.disabled = false; btn.innerHTML = '<i class="ti ti-upload"></i> Ladda upp alla filer';
+  toast(fail ? `${ok} uppladdade, ${fail} misslyckades` : `${ok} dokument uppladdade ✓`);
+}
+
+setupDropzone('avtal');
+setupDropzone('gd');
+
+if (tokenIn.value) document.getElementById('btn-load').click();
+</script>
+</body>
+</html>
